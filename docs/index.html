@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checalisto: instrucciones</title>
+<meta name="description" content="Cómo instalar y usar Checalisto, el checador de entradas y salidas para tu consultorio o negocio.">
+<meta property="og:title" content="Checalisto">
+<meta property="og:description" content="Entradas y salidas del personal, en tu propia computadora.">
+<meta property="og:image" content="https://psyrax.github.io/checalisto/images/banner.png">
+<link rel="icon" href="images/icon.png">
+<style>
+@font-face{font-family:"Source Sans 3";src:url(fonts/SourceSans3-Regular.otf);font-weight:400;font-display:swap}
+@font-face{font-family:"Source Sans 3";src:url(fonts/SourceSans3-Bold.otf);font-weight:700;font-display:swap}
+:root{--ink:#10363a;--teal:#0c7a6d;--mint:#a9d6cd;--paper:#f3f6f5;--card:#fff;--text:#17292b;--muted:#4d6365;--line:#d5dfdc;--amber:#ffb020;--note:#fff1d2;--link:#0b6b60}
+@media screen and (prefers-color-scheme:dark){:root{--paper:#0c2326;--card:#12312f;--text:#e8f1ef;--muted:#a8bfbc;--line:#28504d;--note:#3c3013;--link:#7fd3c5}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--text);font:1.125rem/1.6 "Source Sans 3",system-ui,sans-serif}
+a{color:var(--link)} :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.w{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+header{background:var(--ink);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2.5rem;align-items:center;padding-top:3.5rem;padding-bottom:3.5rem}
+.brand{display:flex;gap:1rem;align-items:center}
+.brand img{width:4rem;height:4rem}
+h1{font-size:clamp(2.6rem,7vw,4.2rem);line-height:1;margin:0;letter-spacing:-.02em}
+.hero p{font-size:1.3rem;line-height:1.45;color:var(--mint);margin:1.25rem 0 1.75rem;text-wrap:balance}
+.hero>img{width:100%;height:auto;border-radius:.6rem;border:4px solid var(--teal)}
+.dl{display:flex;flex-wrap:wrap;gap:.75rem}
+.dl a{background:#fff;color:var(--ink);text-decoration:none;font-weight:700;padding:.7rem 1.1rem;border-radius:.5rem;line-height:1.25}
+.dl a small{display:block;font-weight:400}
+.dl a:hover,.dl a.mine{background:var(--amber)}
+.v{font-size:1rem!important;margin:1rem 0 0!important}.v a{color:#fff}
+nav{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:1}
+nav .w{display:flex;gap:1.4rem;overflow-x:auto;white-space:nowrap}
+nav a{padding:.8rem 0;text-decoration:none;font-weight:700}
+main{padding-bottom:4rem}
+h2{font-size:1.9rem;line-height:1.2;margin:3.2rem 0 1rem}
+h3{font-size:1.25rem;margin:0 0 .5rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1.3rem 1.4rem}
+ol,ul{margin:0;padding-left:1.3rem}li{margin:.4rem 0}
+.p{max-width:44rem}
+.note{background:var(--note);border-radius:.6rem;padding:1rem 1.3rem;margin:1.2rem 0;max-width:50rem}
+code{font-size:.92em;overflow-wrap:anywhere;background:color-mix(in srgb,var(--teal) 12%,transparent);padding:.1em .35em;border-radius:.25em}
+figure{margin:1.4rem 0}figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:.6rem}figcaption{color:var(--muted);font-size:1rem}
+details{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.9rem 1.3rem;margin:.6rem 0;max-width:50rem}
+summary{font-weight:700;cursor:pointer}details>:not(summary){margin:.7rem 0 0}
+footer{border-top:1px solid var(--line);padding:1.6rem 0;color:var(--muted);font-size:1rem}
+@media (max-width:52rem){.hero{grid-template-columns:minmax(0,1fr);padding-top:2.25rem;padding-bottom:2.25rem}}
+@page{size:letter;margin:14mm}
+@media print{body{font-size:10pt;line-height:1.45;background:#fff}nav,.dl,.hero>img,figure{display:none}header{background:none;color:#000}.hero{padding-top:0;padding-bottom:0}.hero p,.v a{color:#000}h1{font-size:28pt}h2{font-size:16pt;margin:1.4rem 0 .5rem;break-after:avoid}.card,.note,details,li{break-inside:avoid}main{padding-bottom:0}.cols{grid-template-columns:repeat(3,1fr);gap:.6rem}.card{padding:.8rem 1rem}details{padding:.5rem 1rem;margin:.35rem 0}details>:not(summary){margin-top:.3rem}footer{padding:.6rem 0}.hero p{margin:.6rem 0!important}}
+</style>
+</head>
+<body>
+<header><div class="w hero">
+<div>
+<div class="brand"><img src="images/icon.png" alt=""><h1>Checalisto</h1></div>
+<p>El checador de entradas y salidas para tu consultorio o negocio. Todo se queda en tu computadora.</p>
+<div class="dl">
+<a data-os="win" href="https://github.com/psyrax/checalisto/releases/download/v0.2.0-beta.3/Instalar-Checalisto-0.2.0-beta.3.exe">Windows<small>10 y 11</small></a>
+<a data-os="mac" href="https://github.com/psyrax/checalisto/releases/download/v0.2.0-beta.3/Checalisto-0.2.0-beta.3-mac.dmg">Mac<small>macOS 11 o más nuevo</small></a>
+<a data-os="linux" href="https://github.com/psyrax/checalisto/releases/download/v0.2.0-beta.3/Checalisto-0.2.0-beta.3-linux-amd64.deb">Linux<small>Ubuntu, Debian y Mint</small></a>
+</div>
+<p class="v">Versión de prueba 0.2.0-beta.3, sin garantía y sin soporte. <a href="https://github.com/psyrax/checalisto/releases">Todas las versiones</a></p>
+</div>
+<img src="images/marcar.png" width="1366" height="749" alt="Pantalla de Checalisto con los botones Salida y Salgo a descanso, y los últimos 15 días de una empleada inventada.">
+</div></header>
+<nav aria-label="Secciones"><div class="w"><a href="#instalar">Instalar</a><a href="#empezar">Empezar</a><a href="#checar">Checar</a><a href="#administrar">Administrar</a><a href="#actualizar">Actualizar</a><a href="#dudas">Dudas</a></div></nav>
+<main class="w">
+
+<h2 id="instalar">Instalar</h2>
+<p class="p">Instálalo en la computadora donde todos van a checar, por ejemplo la de recepción. No necesitas crear cuentas.</p>
+<div class="cols">
+<section class="card"><h3>Windows</h3><ol>
+<li>Abre el archivo que descargaste.</li>
+<li>Si dice «Windows protegió su PC», haz clic en <b>Más información</b> y luego en <b>Ejecutar de todas formas</b>.</li>
+<li>Acepta el permiso de administrador, haz clic en <b>Siguiente</b> y en <b>Instalar</b>.</li>
+<li>Deja marcado <b>Abrir al iniciar Windows</b> para que siempre esté listo.</li></ol></section>
+<section class="card"><h3>Mac</h3><ol>
+<li>Abre el archivo y arrastra <b>Checalisto</b> a <b>Aplicaciones</b>.</li>
+<li>Ábrelo desde Aplicaciones. La primera vez, macOS lo va a bloquear: cierra ese aviso.</li>
+<li>Ve a <b>Configuración del Sistema → Privacidad y seguridad</b>, baja hasta Seguridad y haz clic en <b>Abrir de todos modos</b>.</li>
+<li>Para que abra solo, agrégalo en <b>Configuración del Sistema → General → Elementos de inicio y extensiones</b>.</li></ol></section>
+<section class="card"><h3>Linux</h3><ol>
+<li>Abre el archivo con tu instalador de programas. O en una terminal, en la carpeta de descargas:<br><code>sudo apt install ./Checalisto-0.2.0-beta.3-linux-amd64.deb</code></li>
+<li>Busca <b>Checalisto</b> en el menú de aplicaciones.</li>
+<li>Para que abra solo, agrégalo a las aplicaciones de inicio de tu escritorio.</li></ol></section>
+</div>
+<div class="note"><b>¿Por qué sale una advertencia?</b> Windows y Mac avisan cuando un programa no tiene una firma digital de paga, y este no la tiene. Descárgalo solo desde esta página o desde su GitHub.</div>
+
+<h2 id="empezar">La primera vez</h2>
+<ol class="p">
+<li>Revisa que la <b>hora, la fecha y la zona horaria</b> de la computadora estén bien. Checalisto usa esas.</li>
+<li>Escribe el nombre del consultorio o negocio, y crea el usuario y la contraseña de quien va a administrar.</li>
+<li><b>Anota en papel el código de recuperación</b> y guárdalo en otro lugar. Es la única forma de entrar si se olvida la contraseña.</li>
+<li>En <b>Empleados</b>, da de alta a cada persona con su horario. Vas a recibir un PIN temporal: dáselo en privado.</li>
+<li>En <b>Respaldos</b>, elige una segunda carpeta en una memoria USB o en otro disco.</li>
+</ol>
+
+<h2 id="checar">Checar entrada y salida</h2>
+<ol class="p">
+<li>Haz clic en tu nombre y escribe tu PIN. La primera vez vas a elegir uno propio. No se lo digas a nadie.</li>
+<li>Elige <b>Entrada</b>, <b>Salgo a descanso</b>, <b>Regreso de descanso</b> o <b>Salida</b>.</li>
+<li>Si la pantalla sale <b>verde</b>, quedó registrado. Si sale <b>roja</b>, lee el mensaje. Cuando diga «NO SE REGISTRÓ», anota tu hora y avisa a quien administra.</li>
+</ol>
+<p class="p">Ahí mismo puedes ver tus últimos 15 días. Si algo no cuadra, avisa a quien administra.</p>
+
+<h2 id="administrar">Administrar</h2>
+<div class="cols">
+<section class="card"><h3>Hoy</h3>Quién está trabajando, quién llegó tarde y si alguien le movió al reloj de la computadora.</section>
+<section class="card"><h3>Marcas</h3>Agrega, corrige o anula una marca, siempre con un motivo. La original no se borra. Aquí también van vacaciones, permisos e incapacidades.</section>
+<section class="card"><h3>Reportes</h3>Elige semana, quincena o mes y guárdalo en Excel o CSV. Si a alguien se le olvidó checar salida, ese turno cuenta 0 horas hasta que lo corrijas.</section>
+</div>
+<figure><img src="images/reportes.png" width="1366" height="749" loading="lazy" alt="Pantalla de reportes con el resumen de horas por persona y el detalle por día."><figcaption>Los nombres de las imágenes son inventados.</figcaption></figure>
+<div class="note"><b>Recomendación:</b> que en recepción se use una cuenta de la computadora <b>sin permisos de administrador</b>, para que nadie pueda cambiar la hora. Ponle contraseña, porque el archivo de datos no está cifrado.</div>
+
+<h2 id="actualizar">Actualizar</h2>
+<p class="p">En Administración, abre <b>Versión</b>, haz clic en <b>Buscar actualización</b> y luego en <b>Actualizar ahora</b>. Checalisto hace un respaldo, revisa que el archivo sea auténtico, lo instala y se vuelve a abrir. Tus datos se conservan.</p>
+<p class="p">También puedes pedirle que revise una vez al día. Es lo único para lo que usa internet, y no envía ningún dato de tu negocio.</p>
+
+<h2 id="dudas">Dudas y problemas</h2>
+<details><summary>Se me olvidó la contraseña de administración</summary><p>En la pantalla para entrar, haz clic en <b>Olvidé mi contraseña</b> y usa el código de recuperación que anotaste. Te va a dar uno nuevo: anótalo también. Si hay otra persona que administra, puede quitarte el acceso y volver a dártelo.</p></details>
+<details><summary>A alguien se le olvidó su PIN</summary><p>En <b>Empleados</b>, elige a la persona y haz clic en <b>PIN temporal nuevo</b>.</p></details>
+<details><summary>Dice «Hay un problema con los datos»</summary><p>El archivo de datos se dañó. No se borró nada. Elige el respaldo más reciente, escribe el usuario y la contraseña de administración, y haz clic en <b>Restaurar</b>. Lo que se checó después de ese respaldo se captura a mano en <b>Marcas</b>.</p></details>
+<details><summary>¿Dónde están mis datos?</summary><ul><li>Windows: <code>C:\ProgramData\Checalisto</code>. Los comparten todas las cuentas de la PC.</li><li>Mac: <code>~/Library/Application Support/Checalisto</code>. Solo de esa cuenta.</li><li>Linux: <code>~/.local/share/checalisto</code>. Solo de esa cuenta.</li></ul></details>
+<details><summary>¿Cómo lo cambio a otra computadora?</summary><p>Instálalo en la nueva y crea una cuenta de administración provisional. En <b>Respaldos</b>, haz clic en <b>Buscar en otra carpeta</b>, elige el respaldo de tu USB y restáuralo con la contraseña que tenías.</p></details>
+<details><summary>¿Cómo lo desinstalo?</summary><ul><li>Windows: en Configuración, abre <b>Aplicaciones instaladas</b>.</li><li>Mac: arrastra Checalisto a la Papelera.</li><li>Linux: <code>sudo apt remove checalisto</code></li></ul><p>Los registros no se borran. Siguen en la carpeta de datos.</p></details>
+<details><summary>¿Sirve en varias computadoras a la vez?</summary><p>No. Está hecho para una sola computadora compartida.</p></details>
+<details><summary>¿Cumple con la ley?</summary><p>Esto no es asesoría legal. Consulta con tu contador o abogado qué tiene que registrar tu negocio. Checalisto no calcula horas extra ni nómina, y no genera PDF.</p></details>
+<details><summary>¿A quién le pido ayuda?</summary><p>A nadie: el programa es gratuito y se entrega tal cual, <b>sin garantía y sin soporte</b>. Mientras lo pruebas, lleva otro registro de las horas.</p></details>
+</main>
+<footer><div class="w">Checalisto es software libre con licencia <a href="https://github.com/psyrax/checalisto/blob/main/LICENSE">GPL-3.0</a>. <a href="https://github.com/psyrax/checalisto">Código en GitHub</a>. Hecho con <a href="https://slint.dev">Slint</a>.</div></footer>
+<script>
+const p=navigator.userAgent,os=/Windows/.test(p)?"win":/Android|iPhone|iPad/.test(p)?"":/Mac/.test(p)?"mac":/Linux/.test(p)?"linux":"";
+document.querySelector(`[data-os="${os}"]`)?.classList.add("mine");
+addEventListener("beforeprint",()=>document.querySelectorAll("details").forEach(d=>d.open=true));
+</script>
+</body></html>

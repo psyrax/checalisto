@@ -12,13 +12,22 @@ use app::App;
 use slint::ComponentHandle;
 use std::{path::PathBuf, time::Duration};
 
-/// `C:\ProgramData\Checalisto`: shared by every Windows user and untouched by updates.
+/// Untouched by updates and by removing the program. On Windows it is `C:\ProgramData\Checalisto`, shared by
+/// everyone who uses the PC; on macOS and Linux it belongs to the account that runs the app.
 fn data_root() -> PathBuf {
-    if let Some(dir) = std::env::var_os("CHECALISTO_DATA_DIR") {
-        return dir.into();
+    let var = |name| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    if let Some(dir) = var("CHECALISTO_DATA_DIR") {
+        return dir;
     }
-    let base = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("Checalisto")
+    // Falling back to a temporary folder would quietly lose the records, so there is no fallback.
+    if cfg!(windows) {
+        return var("ProgramData").unwrap_or_else(|| "C:\\ProgramData".into()).join("Checalisto");
+    }
+    let home = var("HOME").expect("HOME is always set in a user session");
+    if cfg!(target_os = "macos") {
+        return home.join("Library/Application Support/Checalisto");
+    }
+    var("XDG_DATA_HOME").filter(|d| d.is_absolute()).unwrap_or_else(|| home.join(".local/share")).join("checalisto")
 }
 
 /// Leaves a trace of a crash next to the data; without a console there is nowhere else to look.
@@ -58,6 +67,17 @@ fn main() -> Result<(), slint::PlatformError> {
     let ticking = app.clone();
     timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || ticking.borrow_mut().tick());
 
-    ui.window().set_maximized(std::env::var_os("CHECALISTO_WINDOWED").is_none());
+    if std::env::var_os("CHECALISTO_WINDOWED").is_none() {
+        ui.window().set_maximized(true);
+        // macOS and X11 ignore the request until the window is on screen.
+        if !cfg!(windows) {
+            let window = ui.as_weak();
+            slint::Timer::single_shot(Duration::from_millis(200), move || {
+                if let Some(ui) = window.upgrade().filter(|ui| !ui.window().is_maximized()) {
+                    ui.window().set_maximized(true);
+                }
+            });
+        }
+    }
     ui.run()
 }

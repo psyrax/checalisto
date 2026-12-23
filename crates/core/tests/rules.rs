@@ -417,3 +417,12 @@ fn system_zone_of_mexico_city_is_honored() {
         .unwrap();
     assert!(ok.success());
 }
+
+/// The counter that catches clock changes must agree with real elapsed time.
+#[test]
+fn uptime_counter_advances() {
+    let (a, t) = (checalisto_core::clock::uptime_secs(), std::time::Instant::now());
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    let (b, real) = (checalisto_core::clock::uptime_secs(), t.elapsed().as_secs() as i64);
+    assert!(a > 0 && (b - a - real).abs() <= 1, "{a} {b} {real}");
+}

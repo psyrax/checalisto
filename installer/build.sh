@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}
 mkdir -p dist target/container-cargo
-python3 installer/licenses.py > target/Licencias.txt
+python3 installer/licenses.py x86_64-pc-windows-gnu > target/Licencias.txt
 container run --rm -c 6 -m 6g -v "$PWD:/src" -v "$PWD/target/container-cargo:/usr/local/cargo/registry" -w /src \
   -e "VERSION=$VERSION" checalisto-build sh -euc '
     CARGO_TARGET_DIR=/src/target/windows cargo build --release --locked --target x86_64-pc-windows-gnu -p checalisto

@@ -668,7 +668,7 @@ impl Store {
                 Some(format!("El reloj de la computadora se atrasó: ya había marcado {}", l.dmy_hm()))
             } else if now.offset_min != l.offset_min {
                 let h = |m: i32| format!("UTC{:+.1}", m as f64 / 60.0);
-                Some(format!("Cambió la zona horaria de Windows: de {} a {}", h(l.offset_min), h(now.offset_min)))
+                Some(format!("Cambió la zona horaria de la computadora: de {} a {}", h(l.offset_min), h(now.offset_min)))
             } else {
                 None
             }

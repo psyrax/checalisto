@@ -39,7 +39,7 @@ fn random_chars(alphabet: &[u8], n: usize) -> Result<String> {
     let mut out = String::new();
     while out.len() < n {
         let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|e| Error::invalid(format!("Windows no dio números al azar: {e}")))?;
+        getrandom::fill(&mut b).map_err(|e| Error::invalid(format!("El sistema no dio números al azar: {e}")))?;
         for x in b {
             if (x as usize) < limit && out.len() < n {
                 out.push(alphabet[x as usize % alphabet.len()] as char);

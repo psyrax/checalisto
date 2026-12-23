@@ -445,7 +445,7 @@ component Version inherits Page {
                 Text { text: AdminUi.v-status; font-size: 16px; font-weight: 600; wrap: word-wrap; color: AdminUi.v-bad ? Theme.red : Theme.accent; }
                 if AdminUi.v-new == "": Btn { text: AdminUi.v-busy ? "Buscando…" : "Buscar actualización"; enabled: !AdminUi.v-busy; clicked => { AdminUi.check-update(); } }
                 if AdminUi.v-new != "": Btn { text: "Actualizar ahora a la " + AdminUi.v-new; enabled: !AdminUi.v-busy; clicked => { AdminUi.install-update(); } }
-                if AdminUi.v-new != "": Note { text: "Se hace un respaldo, se descarga la versión nueva y Windows pide permiso de administrador. Checalisto se vuelve a abrir solo y tus datos se conservan."; }
+                if AdminUi.v-new != "": Note { text: "Se hace un respaldo, se descarga la versión nueva y la computadora puede pedir permiso de administrador. Checalisto se vuelve a abrir solo y tus datos se conservan."; }
                 CheckBox { text: "Revisar una vez al día y avisar en «Hoy»"; checked <=> AdminUi.v-auto; toggled => { AdminUi.set-auto(self.checked); } }
                 Note { text: "Las versiones se buscan en GitHub. Es lo único para lo que Checalisto usa internet, y no se envía ningún dato del consultorio."; font-size: 13px; }
             }

@@ -83,6 +83,7 @@ def banner():
 icon(256).save(ASSETS / "icon.png")
 sizes = (16, 24, 32, 48, 64, 128, 256)
 icon(256).save(ASSETS / "icon.ico", sizes=[(n, n) for n in sizes], append_images=[icon(n) for n in sizes])
+icon(1024).save(ROOT / "installer/art/icon.icns")
 welcome()
 header()
 banner()

@@ -1,6 +1,6 @@
 //! Against a real local HTTP server: what a clinic would see with good, bad and missing downloads.
 
-use checalisto_update::{Client, Error, newest, release_key, semver::Version, sign};
+use checalisto_update::{Client, Error, installer_name, newest, release_key, semver::Version, sign};
 use ed25519_dalek::SigningKey;
 use std::{
     collections::HashMap,
@@ -19,7 +19,7 @@ fn key() -> SigningKey {
 }
 
 fn release(base: &str, version: &str, prerelease: bool) -> String {
-    let n = format!("Instalar-Checalisto-{version}.exe");
+    let n = installer_name(&v(version));
     format!(
         r#"{{"tag_name":"v{version}","draft":false,"prerelease":{prerelease},"assets":[
         {{"name":"{n}","browser_download_url":"{base}/exe"}},{{"name":"{n}.sig","browser_download_url":"{base}/sig"}}]}}"#

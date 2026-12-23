@@ -584,7 +584,7 @@ dependencies = [
 
 [[package]]
 name = "checalisto"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 dependencies = [
  "checalisto-core",
  "checalisto-update",
@@ -597,12 +597,13 @@ dependencies = [
 
 [[package]]
 name = "checalisto-core"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 dependencies = [
  "argon2",
  "chrono",
  "csv",
  "getrandom 0.4.4",
+ "libc",
  "rusqlite",
  "rust_xlsxwriter",
  "tempfile",
@@ -611,7 +612,7 @@ dependencies = [
 
 [[package]]
 name = "checalisto-update"
-version = "0.2.0-beta.2"
+version = "0.2.0-beta.3"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.4",
@@ -3409,6 +3410,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "pollster"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7e9b9cf600136f5b976fbc5727d58c26e1ecab8ee23088d44ef1c7af793550ab"
+
+[[package]]
 name = "polycool"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3699,6 +3706,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-uniform-type-identifiers 0.3.2",
  "percent-encoding",
+ "pollster",
  "raw-window-handle",
  "wasm-bindgen",
  "wasm-bindgen-futures",

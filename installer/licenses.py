@@ -1,11 +1,12 @@
-"""Prints the license notices of everything compiled into the Windows program."""
+"""Prints the license notices of everything compiled into the program. usage: licenses.py <target triple>"""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 root = Path(__file__).parent.parent
 meta = json.loads(subprocess.check_output(
-    ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", "x86_64-pc-windows-gnu"], cwd=root))
+    ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", sys.argv[1]], cwd=root))
 print("Checalisto es software libre con licencia GPL-3.0, sin garantía y sin soporte.\nCódigo: https://github.com/psyrax/checalisto\nHecho con Slint: https://slint.dev\n")
 print((root / "LICENSE").read_text())
 print("Componentes de terceros:\n")

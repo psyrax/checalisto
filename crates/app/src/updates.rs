@@ -131,12 +131,13 @@ impl App {
         AdminUi::get(&self.ui()).set_v_cancellable(true);
         let stage = Arc::new(AtomicU8::new(DOWNLOADING));
         self.updates.stage = stage.clone();
+        let exe = self.updates.exe.clone().unwrap_or_default();
         self.worker(move |tx| {
             let progress = |p| tx.send(Msg::Progress(p)).is_ok() && stage.load(SeqCst) == DOWNLOADING;
             let done = Client::github().download(&up, progress).and_then(|installer| {
                 stage.compare_exchange(DOWNLOADING, INSTALLING, SeqCst, SeqCst).map_err(|_| update::Error::Cancelled)?;
                 let _ = tx.send(Msg::Installing);
-                update::install(installer)
+                update::install(installer, &exe)
             });
             let _ = tx.send(Msg::Finished(done));
         });
@@ -174,7 +175,7 @@ impl App {
                 Msg::Installing => {
                     g.set_v_progress(1.0);
                     g.set_v_cancellable(false);
-                    ui.set_updating("Instalando. Si Windows pide permiso, acepta.".into());
+                    ui.set_updating("Instalando. Si la computadora pide permiso, acepta.".into());
                 }
                 Msg::Checked(r) => {
                     self.updates.inbox = None;

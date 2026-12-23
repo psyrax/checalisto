@@ -41,13 +41,14 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("Se canceló la actualización. No se cambió nada.")]
     Cancelled,
-    #[error("Windows no recibió el permiso para instalar. No se cambió nada.")]
+    #[error("No se dio el permiso para instalar. No se cambió nada.")]
     NotAllowed,
     #[error("El instalador no pudo terminar (código {0}). Sigues con la versión anterior.")]
     InstallerFailed(u32),
-    #[error("Las actualizaciones solo se instalan en Windows.")]
-    #[allow(dead_code)]
-    Unsupported,
+    /// This copy cannot replace itself; says what to do instead.
+    #[error("{0}")]
+    #[cfg_attr(windows, allow(dead_code))]
+    ByHand(&'static str),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,8 +74,16 @@ struct Asset {
     browser_download_url: String,
 }
 
+/// The package for the system this was compiled for. Releases without one are not offered.
 pub fn installer_name(v: &Version) -> String {
-    format!("Instalar-Checalisto-{v}.exe")
+    if cfg!(windows) {
+        format!("Instalar-Checalisto-{v}.exe")
+    } else if cfg!(target_os = "macos") {
+        format!("Checalisto-{v}-mac.dmg")
+    } else {
+        let arch = if cfg!(target_arch = "x86_64") { "amd64" } else { std::env::consts::ARCH };
+        format!("Checalisto-{v}-linux-{arch}.deb")
+    }
 }
 
 /// The newest release above `current`. Test versions are only offered to those already on one.
