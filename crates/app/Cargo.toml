@@ -1,0 +1,22 @@
+[package]
+name = "checalisto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "Checalisto"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+rfd = { version = "0.18", default-features = false }
+# Software rendering only: works on old PCs and remote desktop, with no graphics driver involved.
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+checalisto-core = { path = "../core" }
+checalisto-update = { path = "../update" }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = "0.1"

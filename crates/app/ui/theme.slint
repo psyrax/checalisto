@@ -1,0 +1,179 @@
+import { LineEdit, ListView } from "std-widgets.slint";
+
+export global Theme {
+    out property <color> ink: #10363a;
+    out property <color> ink-soft: #1c4a4f;
+    out property <color> paper: #f3f6f5;
+    out property <color> card: #ffffff;
+    out property <color> line: #d5dfdc;
+    out property <color> text: #17292b;
+    out property <color> muted: #566b6d;
+    out property <color> accent: #0c7a6d;
+    out property <color> amber: #9a5b00;
+    out property <color> red: #b3261e;
+    // Tones used by rows, badges and buttons.
+    public pure function tone(t: string) -> color {
+        t == "ok" ? accent : t == "warn" ? amber : t == "bad" ? red : t == "ink" ? ink : muted
+    }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <string> tone: "ok";
+    in property <bool> quiet: false;
+    in property <bool> enabled: true;
+    in property <length> size: 15px;
+    callback clicked();
+    property <color> base: Theme.tone(tone);
+    min-height: 38px;
+    min-width: label.preferred-width + 32px;
+    vertical-stretch: 0;
+    border-radius: 6px;
+    border-width: scope.has-focus ? 3px : quiet ? 1px : 0px;
+    border-color: scope.has-focus ? #e0a100 : base;
+    background: quiet ? (touch.has-hover ? Theme.card.mix(base, 86%) : Theme.card) : touch.pressed ? base.darker(20%) : touch.has-hover ? base.darker(10%) : base;
+    opacity: enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    label := Text {
+        text: root.text;
+        font-size: root.size;
+        font-weight: 600;
+        color: root.quiet ? root.base : white;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+export component Label inherits Text {
+    color: Theme.muted;
+    font-size: 13px;
+    vertical-stretch: 0;
+}
+
+export component Title inherits Text {
+    color: Theme.text;
+    font-size: 22px;
+    font-weight: 700;
+    vertical-stretch: 0;
+}
+
+export component Note inherits Text {
+    color: Theme.muted;
+    font-size: 14px;
+    wrap: word-wrap;
+    vertical-stretch: 0;
+}
+
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> secret: false;
+    in-out property <string> text <=> edit.text;
+    callback accepted();
+    public function take-focus() { edit.focus(); }
+    spacing: 4px;
+    vertical-stretch: 0;
+    Label { text: root.label; }
+    edit := LineEdit {
+        placeholder-text: root.hint;
+        input-type: root.secret ? InputType.password : InputType.text;
+        font-size: 15px;
+        height: 36px;
+        min-width: 60px;
+        accessible-label: root.label;
+        accepted => { root.accepted(); }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+export struct Row { id: int, cells: [string], tone: string, dim: bool }
+
+/// A plain table: the first column stretches, the rest use `widths`.
+export component Table inherits Card {
+    in property <[string]> headers;
+    in property <[length]> widths;
+    in property <[Row]> rows;
+    in property <int> selected: -1;
+    in property <bool> selectable: false;
+    in property <string> empty: "No hay nada que mostrar.";
+    callback picked(int);
+    vertical-stretch: 1;
+    clip: true;
+    VerticalLayout {
+        padding: 1px;
+        Rectangle {
+            height: 34px;
+            background: #e6eeec;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 20px;
+                spacing: 8px;
+                for h[i] in root.headers: Text {
+                    text: h;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: root.widths[i] == 0px ? 1 : 0;
+                    min-width: root.widths[i] == 0px ? 60px : root.widths[i];
+                    preferred-width: root.widths[i] == 0px ? 60px : root.widths[i];
+                    max-width: root.widths[i] == 0px ? 10000px : root.widths[i];
+                }
+            }
+        }
+        if root.rows.length == 0: Text {
+            text: root.empty;
+            color: Theme.muted;
+            font-size: 15px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.rows.length > 0: ListView {
+            for r in root.rows: Rectangle {
+                height: 36px;
+                background: root.selected == r.id && root.selectable ? #cfe5e0 : t.has-hover && root.selectable ? #eef4f2 : transparent;
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line.with-alpha(60%); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 20px;
+                    spacing: 8px;
+                    for c[i] in r.cells: Text {
+                        text: c;
+                        font-size: 14px;
+                        color: r.dim ? Theme.muted.with-alpha(70%) : r.tone != "" ? Theme.tone(r.tone) : Theme.text;
+                        font-weight: r.tone != "" && i == 0 ? 600 : 400;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: root.widths[i] == 0px ? 1 : 0;
+                        min-width: root.widths[i] == 0px ? 60px : root.widths[i];
+                        preferred-width: root.widths[i] == 0px ? 60px : root.widths[i];
+                        max-width: root.widths[i] == 0px ? 10000px : root.widths[i];
+                    }
+                }
+                t := TouchArea { enabled: root.selectable; clicked => { root.picked(r.id); } }
+            }
+        }
+    }
+}

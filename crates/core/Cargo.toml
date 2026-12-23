@@ -1,0 +1,18 @@
+[package]
+name = "checalisto-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+argon2 = "0.6"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+csv = "1.4"
+getrandom = "0.4"
+rusqlite = { version = "0.44", features = ["bundled"] }
+rust_xlsxwriter = "0.107"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,512 @@
+import { ScrollView, ComboBox, CheckBox, LineEdit, AboutSlint } from "std-widgets.slint";
+import { Theme, Btn, Label, Title, Note, Field, Card, Table, Row } from "theme.slint";
+
+export struct DayRow { name: string, on: bool, start: string, end: string }
+
+export global AdminUi {
+    in-out property <int> tab;
+    in property <string> user;
+    in property <string> message;
+    in property <bool> message-bad;
+    callback open-tab(int);
+    callback leave();
+
+    // Today
+    in property <[Row]> today;
+    in property <[string]> alerts;
+    in property <bool> clock-alert;
+    callback review-clock();
+
+    // Employees
+    in property <[Row]> employees;
+    in property <int> employee: 0;
+    in property <bool> employee-active: true;
+    in-out property <string> e-name;
+    in-out property <string> e-position;
+    in-out property <string> e-curp;
+    in-out property <[DayRow]> week;
+    callback pick-employee(int);
+    callback save-employee();
+    callback reset-pin();
+    callback toggle-active();
+    callback copy-monday();
+
+    // Punches
+    in property <[string]> names;
+    in-out property <int> p-person;
+    in property <string> p-week;
+    in property <[Row]> punches;
+    in property <int> punch: 0;
+    in-out property <int> p-kind;
+    in-out property <string> p-date;
+    in-out property <string> p-time;
+    in-out property <string> p-reason;
+    in-out property <int> n-kind;
+    in-out property <string> n-date;
+    in-out property <string> n-note;
+    callback load-punches();
+    callback move-week(int);
+    callback pick-punch(int);
+    callback add-punch();
+    callback change-punch();
+    callback void-punch();
+    callback save-note(bool);
+
+    // Reports
+    in property <[string]> report-names;
+    in-out property <int> r-person;
+    in-out property <string> r-from;
+    in-out property <string> r-to;
+    in property <[Row]> summary;
+    in property <[Row]> detail;
+    callback range(int);
+    callback run-report();
+    callback export(bool);
+
+    // Backups
+    in property <[Row]> backups;
+    in property <int> backup: -1;
+    in-out property <string> extra-dir;
+    in-out property <string> b-user;
+    in-out property <string> b-password;
+    callback backup-now();
+    callback pick-extra();
+    callback clear-extra();
+    callback pick-backup(int);
+    callback pick-backup-file();
+    callback restore();
+
+    // Settings
+    in-out property <string> s-clinic;
+    in-out property <string> s-employer;
+    in-out property <string> s-tolerance;
+    in-out property <string> s-max;
+    in-out property <string> s-password;
+    in-out property <string> a-user;
+    in-out property <string> a-password;
+    in property <[Row]> admins;
+    in property <int> admin: -1;
+    in property <string> about;
+    callback save-settings();
+    callback change-password();
+    callback add-admin();
+    callback pick-admin(int);
+    callback remove-admin();
+
+    // Log
+    in property <[Row]> log;
+
+    // Version and updates
+    in property <string> v-current;
+    in property <string> v-new;
+    in property <string> v-status;
+    in property <bool> v-bad;
+    in property <bool> v-busy;
+    in property <float> v-progress;
+    in-out property <bool> v-auto;
+    callback check-update();
+    callback install-update();
+    callback set-auto(bool);
+}
+
+component Page inherits VerticalLayout {
+    in property <string> title;
+    padding: 24px;
+    padding-bottom: 12px;
+    spacing: 14px;
+    Title { text: root.title; }
+    @children
+}
+
+component Today inherits Page {
+    title: "Hoy";
+    for a in AdminUi.alerts: Rectangle {
+        background: #ffe9bd;
+        border-radius: 6px;
+        vertical-stretch: 0;
+        VerticalLayout {
+            padding: 10px;
+            Text { text: a; color: #4a2f00; font-size: 14px; wrap: word-wrap; }
+        }
+    }
+    if AdminUi.clock-alert: HorizontalLayout {
+        alignment: start;
+        Btn { text: "Ya revisé: la hora de la computadora es correcta"; tone: "warn"; clicked => { AdminUi.review-clock(); } }
+    }
+    Table {
+        headers: ["Nombre", "Ahora", "Entrada", "Salida", "Horario", "Retardo"];
+        widths: [0px, 190px, 80px, 80px, 120px, 80px];
+        rows: AdminUi.today;
+        empty: "Todavía no hay empleados. Dalos de alta en «Empleados».";
+    }
+}
+
+component Employees inherits Page {
+    title: "Empleados";
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 18px;
+        VerticalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            Table {
+                headers: ["Nombre", "Puesto", "Estado"];
+                widths: [0px, 120px, 110px];
+                rows: AdminUi.employees;
+                selectable: true;
+                selected: AdminUi.employee;
+                picked(id) => { AdminUi.pick-employee(id); }
+                empty: "Llena los datos de la derecha y toca «Dar de alta».";
+            }
+            Btn { text: "Persona nueva"; quiet: true; clicked => { AdminUi.pick-employee(0); } }
+        }
+        VerticalLayout {
+            width: 400px;
+            spacing: 10px;
+            Card {
+                vertical-stretch: 1;
+                form := ScrollView {
+                    VerticalLayout {
+                        width: form.visible-width;
+                        padding: 16px;
+                        padding-right: 22px;
+                        spacing: 10px;
+                        alignment: start;
+                        Field { label: "Nombre completo"; text <=> AdminUi.e-name; }
+                        Field { label: "Puesto"; text <=> AdminUi.e-position; }
+                        Field { label: "CURP (opcional)"; text <=> AdminUi.e-curp; }
+                        Label { text: "Horario (24 horas). Si termina al día siguiente, escribe la hora tal cual."; wrap: word-wrap; }
+                        for d[i] in AdminUi.week: HorizontalLayout {
+                            spacing: 8px;
+                            CheckBox { text: d.name; width: 124px; checked <=> d.on; }
+                            LineEdit { min-width: 60px; text <=> d.start; enabled: d.on; placeholder-text: "09:00"; height: 32px; accessible-label: "Entrada " + d.name; }
+                            Text { text: "a"; vertical-alignment: center; color: Theme.muted; }
+                            LineEdit { min-width: 60px; text <=> d.end; enabled: d.on; placeholder-text: "17:00"; height: 32px; accessible-label: "Salida " + d.name; }
+                        }
+                        Btn { text: "Copiar el lunes de martes a viernes"; quiet: true; tone: "muted"; clicked => { AdminUi.copy-monday(); } }
+                    }
+                }
+            }
+            Btn { text: AdminUi.employee == 0 ? "Dar de alta" : "Guardar cambios"; clicked => { AdminUi.save-employee(); } }
+            if AdminUi.employee != 0: HorizontalLayout {
+                spacing: 10px;
+                Btn { text: "PIN temporal nuevo"; quiet: true; clicked => { AdminUi.reset-pin(); } }
+                Btn {
+                    text: AdminUi.employee-active ? "Dar de baja" : "Reactivar";
+                    quiet: true;
+                    tone: AdminUi.employee-active ? "bad" : "ok";
+                    clicked => { AdminUi.toggle-active(); }
+                }
+            }
+        }
+    }
+}
+
+component Punches inherits Page {
+    title: "Marcas e incidencias";
+    HorizontalLayout {
+        spacing: 10px;
+        ComboBox { model: AdminUi.names; current-index <=> AdminUi.p-person; min-width: 260px; selected => { AdminUi.load-punches(); } }
+        Btn { text: "‹ Semana"; quiet: true; clicked => { AdminUi.move-week(-1); } }
+        Btn { text: "Semana ›"; quiet: true; clicked => { AdminUi.move-week(1); } }
+        Text { text: AdminUi.p-week; vertical-alignment: center; font-size: 15px; color: Theme.text; }
+        Rectangle { }
+    }
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 18px;
+        Table {
+            horizontal-stretch: 1;
+            headers: ["Marca", "Fecha", "Hora", "Observaciones"];
+            widths: [150px, 100px, 56px, 0px];
+            rows: AdminUi.punches;
+            selectable: true;
+            selected: AdminUi.punch;
+            picked(id) => { AdminUi.pick-punch(id); }
+            empty: "Sin marcas en esta semana.";
+        }
+        Card {
+            width: 360px;
+            form := ScrollView {
+                VerticalLayout {
+                    width: form.visible-width;
+                    padding: 16px;
+                    padding-right: 22px;
+                    spacing: 10px;
+                    alignment: start;
+                    Text { text: AdminUi.punch == 0 ? "Agregar una marca" : "Cambiar la marca elegida"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                    Label { text: "Tipo"; }
+                    ComboBox { model: ["Entrada", "Salida a descanso", "Regreso de descanso", "Salida"]; current-index <=> AdminUi.p-kind; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Field { label: "Fecha"; hint: "dd/mm/aaaa"; text <=> AdminUi.p-date; }
+                        Field { label: "Hora (24 h)"; hint: "09:00"; text <=> AdminUi.p-time; }
+                    }
+                    Field { label: "Motivo (obligatorio)"; text <=> AdminUi.p-reason; }
+                    if AdminUi.punch == 0: Btn { text: "Agregar marca"; clicked => { AdminUi.add-punch(); } }
+                    if AdminUi.punch != 0: HorizontalLayout {
+                        spacing: 10px;
+                        Btn { text: "Guardar"; clicked => { AdminUi.change-punch(); } }
+                        Btn { text: "Anular"; tone: "bad"; quiet: true; clicked => { AdminUi.void-punch(); } }
+                        Btn { text: "Cancelar"; tone: "muted"; quiet: true; clicked => { AdminUi.pick-punch(0); } }
+                    }
+                    Note { text: "La marca original nunca se borra: queda anulada con tu nombre y el motivo."; font-size: 13px; }
+                    Rectangle { height: 1px; background: Theme.line; }
+                    Text { text: "Incidencia del día"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Field { label: "Fecha"; hint: "dd/mm/aaaa"; text <=> AdminUi.n-date; }
+                        VerticalLayout {
+                            spacing: 4px;
+                            Label { text: "Tipo"; }
+                            ComboBox { height: 36px; min-width: 60px; model: ["Vacaciones", "Permiso", "Incapacidad", "Día festivo", "Otra"]; current-index <=> AdminUi.n-kind; }
+                        }
+                    }
+                    Field { label: "Nota (opcional)"; text <=> AdminUi.n-note; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Btn { text: "Guardar incidencia"; clicked => { AdminUi.save-note(true); } }
+                        Btn { text: "Quitar"; tone: "bad"; quiet: true; clicked => { AdminUi.save-note(false); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Reports inherits Page {
+    title: "Reportes";
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        for r[i] in ["Esta semana", "Semana pasada", "Esta quincena", "Quincena pasada", "Este mes", "Mes pasado"]: Btn {
+            text: r;
+            quiet: true;
+            size: 14px;
+            clicked => { AdminUi.range(i); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Field { label: "Desde"; text <=> AdminUi.r-from; width: 130px; accepted => { AdminUi.run-report(); } }
+        Field { label: "Hasta"; text <=> AdminUi.r-to; width: 130px; accepted => { AdminUi.run-report(); } }
+        VerticalLayout {
+            spacing: 4px;
+            Label { text: "Persona"; }
+            ComboBox { height: 36px; min-width: 220px; model: AdminUi.report-names; current-index <=> AdminUi.r-person; selected => { AdminUi.run-report(); } }
+        }
+        VerticalLayout { alignment: end; Btn { text: "Ver"; clicked => { AdminUi.run-report(); } } }
+        Rectangle { }
+        VerticalLayout { alignment: end; Btn { text: "Guardar en Excel"; clicked => { AdminUi.export(true); } } }
+        VerticalLayout { alignment: end; Btn { text: "CSV"; quiet: true; clicked => { AdminUi.export(false); } } }
+    }
+    Table {
+        vertical-stretch: 1;
+        headers: ["Resumen por persona", "Días", "Total", "Descanso", "Neto", "Programado", "Retardos", "Faltas", "Incompletos"];
+        widths: [0px, 48px, 68px, 72px, 68px, 88px, 72px, 58px, 90px];
+        rows: AdminUi.summary;
+    }
+    Table {
+        vertical-stretch: 2;
+        headers: ["Nombre", "Día", "Entrada", "Salida", "Descanso", "Neto", "Retardo", "Estado", "Observaciones"];
+        widths: [0px, 96px, 62px, 62px, 70px, 56px, 62px, 88px, 170px];
+        rows: AdminUi.detail;
+    }
+    Note { text: "Los turnos incompletos cuentan 0 horas hasta que captures la marca que falta. No se calculan horas extra ni pagos."; font-size: 13px; }
+}
+
+component Backups inherits Page {
+    title: "Respaldos";
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 18px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 10px;
+            Table {
+                headers: ["Fecha del respaldo", "Tamaño"];
+                widths: [0px, 100px];
+                rows: AdminUi.backups;
+                selectable: true;
+                selected: AdminUi.backup;
+                picked(id) => { AdminUi.pick-backup(id); }
+            }
+            Btn { text: "Respaldar ahora"; clicked => { AdminUi.backup-now(); } }
+        }
+        Card {
+            width: 380px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                alignment: start;
+                Text { text: "Segunda carpeta (USB u otro disco)"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                Note { text: AdminUi.extra-dir == "" ? "Sin configurar. Si esta computadora se descompone, los respaldos se pierden con ella." : AdminUi.extra-dir; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { text: "Elegir carpeta"; quiet: true; clicked => { AdminUi.pick-extra(); } }
+                    if AdminUi.extra-dir != "": Btn { text: "Quitar"; quiet: true; tone: "bad"; clicked => { AdminUi.clear-extra(); } }
+                }
+                Rectangle { height: 1px; background: Theme.line; }
+                Text { text: "Restaurar un respaldo"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                Note { text: "Reemplaza los datos actuales por los del respaldo. Se guarda una copia de los actuales. Elige uno de la lista o búscalo en otra carpeta."; }
+                Btn { text: "Buscar en otra carpeta"; quiet: true; clicked => { AdminUi.pick-backup-file(); } }
+                Field { label: "Administrador"; text <=> AdminUi.b-user; }
+                Field { label: "Contraseña (la que tenía en ese respaldo)"; secret: true; text <=> AdminUi.b-password; }
+                Btn { text: "Restaurar"; tone: "bad"; enabled: AdminUi.backup >= 0; clicked => { AdminUi.restore(); } }
+            }
+        }
+    }
+}
+
+component Settings inherits Page {
+    title: "Ajustes";
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 18px;
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                alignment: start;
+                Text { text: "Consultorio"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                Field { label: "Nombre"; text <=> AdminUi.s-clinic; }
+                Field { label: "RFC o registro patronal (sale en los reportes)"; text <=> AdminUi.s-employer; }
+                Field { label: "Tolerancia para retardos, en minutos"; text <=> AdminUi.s-tolerance; }
+                Field { label: "Turno más largo posible, en horas"; text <=> AdminUi.s-max; }
+                Note { text: "Pasado ese tiempo sin salida, el turno se toma como olvidado y queda incompleto."; font-size: 13px; }
+                Btn { text: "Guardar ajustes"; clicked => { AdminUi.save-settings(); } }
+                Note { text: AdminUi.about; font-size: 12px; }
+            }
+        }
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: "Administradores"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                Table {
+                    min-height: 110px;
+                    headers: ["Usuario"];
+                    widths: [0px];
+                    rows: AdminUi.admins;
+                    selectable: true;
+                    selected: AdminUi.admin;
+                    picked(id) => { AdminUi.pick-admin(id); }
+                }
+                Btn { text: "Quitar acceso al elegido"; quiet: true; tone: "bad"; enabled: AdminUi.admin >= 0; clicked => { AdminUi.remove-admin(); } }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field { label: "Usuario nuevo"; text <=> AdminUi.a-user; }
+                    Field { label: "Contraseña"; secret: true; text <=> AdminUi.a-password; }
+                }
+                Btn { text: "Agregar administrador"; clicked => { AdminUi.add-admin(); } }
+                Rectangle { height: 1px; background: Theme.line; }
+                Field { label: "Cambiar mi contraseña"; secret: true; text <=> AdminUi.s-password; }
+                Btn { text: "Cambiar mi contraseña"; quiet: true; clicked => { AdminUi.change-password(); } }
+            }
+        }
+    }
+}
+
+component Log inherits Page {
+    title: "Bitácora";
+    Note { text: "Quién cambió qué y cuándo. No se puede editar ni borrar desde el checador."; }
+    Table {
+        headers: ["Fecha", "Quién", "Qué hizo"];
+        widths: [130px, 140px, 0px];
+        rows: AdminUi.log;
+    }
+}
+
+component Version inherits Page {
+    title: "Versión";
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 18px;
+        Card {
+            horizontal-stretch: 3;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 14px;
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 16px;
+                    Image { source: @image-url("../assets/icon.png"); width: 72px; height: 72px; }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: "Checalisto"; font-size: 28px; font-weight: 700; color: Theme.text; }
+                        Text { text: "Versión " + AdminUi.v-current; font-size: 15px; color: Theme.muted; }
+                    }
+                }
+                Text { text: AdminUi.v-status; font-size: 16px; font-weight: 600; wrap: word-wrap; color: AdminUi.v-bad ? Theme.red : Theme.accent; }
+                if AdminUi.v-new == "": Btn { text: AdminUi.v-busy ? "Buscando…" : "Buscar actualización"; enabled: !AdminUi.v-busy; clicked => { AdminUi.check-update(); } }
+                if AdminUi.v-new != "": Btn { text: "Actualizar ahora a la " + AdminUi.v-new; enabled: !AdminUi.v-busy; clicked => { AdminUi.install-update(); } }
+                if AdminUi.v-new != "": Note { text: "Se hace un respaldo, se descarga la versión nueva y Windows pide permiso de administrador. Checalisto se vuelve a abrir solo y tus datos se conservan."; }
+                CheckBox { text: "Revisar una vez al día y avisar en «Hoy»"; checked <=> AdminUi.v-auto; toggled => { AdminUi.set-auto(self.checked); } }
+                Note { text: "Las versiones se buscan en GitHub. Es lo único para lo que Checalisto usa internet, y no se envía ningún dato del consultorio."; font-size: 13px; }
+            }
+        }
+        Card {
+            horizontal-stretch: 2;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 14px;
+                alignment: start;
+                Text { text: "Acerca de"; font-size: 17px; font-weight: 600; color: Theme.text; }
+                Note { text: "Programa libre con licencia GPL-3.0. Se entrega tal cual, sin garantía y sin soporte."; }
+                Note { text: "Código: github.com/psyrax/checalisto"; }
+                AboutSlint { height: 100px; }
+            }
+        }
+    }
+}
+
+export component Admin inherits HorizontalLayout {
+    Rectangle {
+        width: 200px;
+        background: Theme.ink;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 4px;
+            Text { text: "Administración"; color: white; font-size: 18px; font-weight: 700; }
+            Text { text: AdminUi.user; color: #a9c9c4; font-size: 14px; overflow: elide; }
+            Rectangle { height: 12px; }
+            for t[i] in ["Hoy", "Empleados", "Marcas", "Reportes", "Respaldos", "Ajustes", "Bitácora", "Versión"]: Rectangle {
+                height: 42px;
+                border-radius: 6px;
+                background: AdminUi.tab == i ? Theme.accent : touch.has-hover ? Theme.ink-soft : transparent;
+                accessible-role: tab;
+                accessible-label: t;
+                Text { x: 12px; text: t; color: white; font-size: 16px; font-weight: AdminUi.tab == i ? 700 : 400; }
+                touch := TouchArea { mouse-cursor: pointer; clicked => { AdminUi.open-tab(i); } }
+            }
+            Rectangle { vertical-stretch: 1; }
+            Btn { text: "Volver al checador"; tone: "ink"; quiet: true; clicked => { AdminUi.leave(); } }
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        background: Theme.paper;
+        VerticalLayout {
+            Rectangle {
+                vertical-stretch: 1;
+                if AdminUi.tab == 0: Today { }
+                if AdminUi.tab == 1: Employees { }
+                if AdminUi.tab == 2: Punches { }
+                if AdminUi.tab == 3: Reports { }
+                if AdminUi.tab == 4: Backups { }
+                if AdminUi.tab == 5: Settings { }
+                if AdminUi.tab == 6: Log { }
+                if AdminUi.tab == 7: Version { }
+            }
+            // Always takes its space: buttons must not jump when a message appears.
+            Rectangle {
+                height: 40px;
+                background: AdminUi.message == "" ? transparent : AdminUi.message-bad ? Theme.red : Theme.accent;
+                Text { x: 24px; width: parent.width - 48px; text: AdminUi.message; color: white; font-size: 15px; font-weight: 600; overflow: elide; }
+            }
+        }
+    }
+}

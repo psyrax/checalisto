@@ -1,0 +1,284 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Btn, Title, Note, Card, Table, Row } from "theme.slint";
+
+export enum KioskStep { people, pin, new-pin, repeat-pin, actions, done }
+export struct Person { id: int, name: string, initials: string, status: string, tone: string }
+export struct Action { code: string, label: string, hint: string, tone: string }
+
+export global KioskUi {
+    in-out property <KioskStep> step: KioskStep.people;
+    in property <[Person]> people;
+    in property <string> person-name;
+    in property <string> person-status;
+    in-out property <string> pin;
+    in property <string> error;
+    in property <[Action]> actions;
+    in property <[Row]> history;
+    in property <bool> done-ok;
+    in property <string> done-title;
+    in property <string> done-text;
+    in property <string> warning;
+    callback pick(int);
+    callback submit-pin(string);
+    callback act(string);
+    callback change-pin();
+    callback back();
+    callback admin();
+}
+
+component PersonCard inherits Rectangle {
+    in property <Person> person;
+    callback clicked();
+    height: 84px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 3px : 1px;
+    border-color: scope.has-focus ? #e0a100 : touch.has-hover ? Theme.accent : Theme.line;
+    background: touch.pressed ? #dcebe8 : Theme.card;
+    accessible-role: button;
+    accessible-label: person.name;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 50px;
+                height: 50px;
+                border-radius: 25px;
+                background: Theme.tone(person.tone).with-alpha(16%);
+                Text { text: person.initials; color: Theme.tone(person.tone); font-size: 18px; font-weight: 700; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text { text: person.name; font-size: 18px; font-weight: 600; color: Theme.text; overflow: elide; }
+            Text { text: person.status; font-size: 14px; color: Theme.tone(person.tone); overflow: elide; }
+        }
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; }
+            reject
+        }
+    }
+}
+
+component PeopleView inherits VerticalLayout {
+    padding: 28px;
+    spacing: 18px;
+    Title { text: "Elige tu nombre"; font-size: 28px; }
+    if KioskUi.people.length == 0: Note {
+        text: "Todavía no hay empleados. Entra a Administración para darlos de alta.";
+        font-size: 17px;
+    }
+    area := ScrollView {
+        vertical-stretch: 1;
+        property <int> columns: max(1, floor((self.width - 16px) / 290px));
+        property <length> cell: (self.width - 16px) / columns;
+        content-width: self.width - 16px;
+        content-height: ceil(KioskUi.people.length / columns) * 98px;
+        for p[i] in KioskUi.people: PersonCard {
+            x: mod(i, area.columns) * area.cell;
+            y: floor(i / area.columns) * 98px;
+            width: area.cell - 14px;
+            person: p;
+            clicked => { KioskUi.pick(p.id); }
+        }
+    }
+}
+
+component PinView inherits VerticalLayout {
+    alignment: center;
+    spacing: 14px;
+    in property <string> heading;
+    in property <string> help;
+    function press(k: string) {
+        if (KioskUi.pin.character-count < 6) { KioskUi.pin += k; }
+    }
+    function submit() {
+        if (KioskUi.pin.character-count >= 4) { KioskUi.submit-pin(KioskUi.pin); }
+    }
+    init => { keys.focus(); }
+    keys := FocusScope {
+        height: 0px;
+        key-pressed(e) => {
+            if (e.text == Key.Return) { root.submit(); return accept; }
+            if (e.text == Key.Escape) { KioskUi.back(); return accept; }
+            if (e.text == Key.Backspace) { KioskUi.pin = ""; return accept; }
+            if (e.text >= "0" && e.text <= "9" && e.text.character-count == 1) { root.press(e.text); return accept; }
+            reject
+        }
+    }
+    Title { text: KioskUi.person-name; font-size: 28px; horizontal-alignment: center; }
+    Text { text: root.heading; font-size: 19px; color: Theme.text; horizontal-alignment: center; }
+    if root.help != "": Text { text: root.help; font-size: 15px; color: Theme.muted; horizontal-alignment: center; }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 12px;
+        height: 34px;
+        for i in 6: Rectangle {
+            width: 20px;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                background: i < KioskUi.pin.character-count ? Theme.ink : transparent;
+                border-width: 2px;
+                border-color: i < 4 || i < KioskUi.pin.character-count ? Theme.ink : Theme.line;
+            }
+        }
+    }
+    Text {
+        text: KioskUi.error;
+        height: 24px;
+        font-size: 16px;
+        font-weight: 600;
+        color: Theme.red;
+        horizontal-alignment: center;
+    }
+    HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            spacing: 10px;
+            for line in [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["Borrar", "0", "Entrar"]]: HorizontalLayout {
+                spacing: 10px;
+                for k in line: Btn {
+                    width: 104px;
+                    height: 62px;
+                    size: k.character-count > 1 ? 17px : 24px;
+                    text: k;
+                    tone: k == "Entrar" ? "ok" : "ink";
+                    quiet: k != "Entrar";
+                    enabled: k != "Entrar" || KioskUi.pin.character-count >= 4;
+                    clicked => {
+                        if (k == "Borrar") { KioskUi.pin = ""; }
+                        else if (k == "Entrar") { root.submit(); }
+                        else { root.press(k); }
+                        keys.focus();
+                    }
+                }
+            }
+            Btn { text: "Cancelar"; quiet: true; tone: "muted"; clicked => { KioskUi.back(); } }
+        }
+    }
+}
+
+component ActionsView inherits HorizontalLayout {
+    padding: 28px;
+    spacing: 24px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 14px;
+        Title { text: "Hola, " + KioskUi.person-name; font-size: 28px; wrap: word-wrap; }
+        Note { text: KioskUi.person-status; font-size: 17px; }
+        for a in KioskUi.actions: Rectangle {
+            height: 104px;
+            border-radius: 10px;
+            background: t.pressed ? Theme.tone(a.tone).darker(20%) : t.has-hover ? Theme.tone(a.tone).darker(10%) : Theme.tone(a.tone);
+            accessible-role: button;
+            accessible-label: a.label;
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                Text { text: a.label; color: white; font-size: 26px; font-weight: 700; horizontal-alignment: center; }
+                Text { text: a.hint; color: white; font-size: 15px; horizontal-alignment: center; }
+            }
+            t := TouchArea { mouse-cursor: pointer; clicked => { KioskUi.act(a.code); } }
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            spacing: 10px;
+            Btn { text: "Salir sin marcar"; quiet: true; tone: "muted"; clicked => { KioskUi.back(); } }
+            Btn { text: "Cambiar mi PIN"; quiet: true; tone: "muted"; clicked => { KioskUi.change-pin(); } }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 10px;
+        Text { text: "Mis últimos 15 días"; font-size: 17px; font-weight: 600; color: Theme.text; }
+        Table {
+            headers: ["Día", "Entrada", "Salida", "Horas", "Estado"];
+            widths: [0px, 62px, 62px, 52px, 88px];
+            rows: KioskUi.history;
+            empty: "Aún no tienes registros.";
+        }
+        Note { text: "¿Ves algo que no marcaste o que falta? Avisa a administración."; }
+    }
+}
+
+component DoneView inherits Rectangle {
+    background: KioskUi.done-ok ? Theme.accent : Theme.red;
+    TouchArea { clicked => { KioskUi.back(); } }
+    VerticalLayout {
+        alignment: center;
+        padding: 40px;
+        spacing: 16px;
+        Text { text: KioskUi.done-title; color: white; font-size: 46px; font-weight: 700; horizontal-alignment: center; wrap: word-wrap; }
+        Text { text: KioskUi.done-text; color: white; font-size: 22px; horizontal-alignment: center; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 20px;
+            Btn { text: "Listo"; quiet: true; tone: "ink"; size: 18px; height: 50px; min-width: 160px; clicked => { KioskUi.back(); } }
+        }
+    }
+}
+
+export component Kiosk inherits HorizontalLayout {
+    in property <string> time;
+    in property <string> seconds;
+    in property <string> date;
+    in property <string> clinic;
+    Rectangle {
+        width: 320px;
+        background: Theme.ink;
+        VerticalLayout {
+            padding: 28px;
+            spacing: 8px;
+            Text { text: root.clinic; color: #bcd6d2; font-size: 18px; font-weight: 600; wrap: word-wrap; }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                Text { text: root.time; color: white; font-size: 78px; font-weight: 300; }
+                VerticalLayout {
+                    alignment: end;
+                    padding-bottom: 16px;
+                    Text { text: root.seconds; color: #8fb8b2; font-size: 24px; }
+                }
+            }
+            Text { text: root.date; color: #d7e6e3; font-size: 18px; wrap: word-wrap; }
+            Rectangle { vertical-stretch: 1; }
+            if KioskUi.warning != "": Rectangle {
+                background: #ffd98a;
+                border-radius: 6px;
+                VerticalLayout {
+                    padding: 12px;
+                    Text { text: KioskUi.warning; color: #4a2f00; font-size: 14px; wrap: word-wrap; }
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                padding-top: 10px;
+                Btn { text: "Administración"; tone: "ink"; quiet: true; clicked => { KioskUi.admin(); } }
+            }
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        background: Theme.paper;
+        if KioskUi.step == KioskStep.people: PeopleView { }
+        if KioskUi.step == KioskStep.pin: PinView { heading: "Escribe tu PIN"; }
+        if KioskUi.step == KioskStep.new-pin: PinView {
+            heading: "Elige tu PIN nuevo";
+            help: "De 4 a 6 números. Nadie más debe conocerlo, tampoco administración.";
+        }
+        if KioskUi.step == KioskStep.repeat-pin: PinView { heading: "Escribe otra vez tu PIN nuevo"; }
+        if KioskUi.step == KioskStep.actions: ActionsView { }
+        if KioskUi.step == KioskStep.done: DoneView { }
+    }
+}

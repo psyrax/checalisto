@@ -1,0 +1,197 @@
+// Embedded so the app never depends on which fonts a PC has.
+import "../assets/fonts/SourceSans3-Light.otf";
+import "../assets/fonts/SourceSans3-Regular.otf";
+import "../assets/fonts/SourceSans3-Semibold.otf";
+import "../assets/fonts/SourceSans3-Bold.otf";
+
+import { Theme, Btn, Title, Note, Field, Card, Table, Row } from "theme.slint";
+import { Kiosk, KioskUi, KioskStep, Person, Action } from "kiosk.slint";
+import { Admin, AdminUi, DayRow } from "admin.slint";
+
+export { KioskUi, KioskStep, Person, Action, AdminUi, DayRow, Row }
+
+export enum Screen { setup, kiosk, login, forgot, admin, recovery, fatal }
+
+component Center inherits Rectangle {
+    in property <length> box-width: 460px;
+    background: Theme.ink;
+    Card {
+        width: root.box-width;
+        height: self.preferred-height;
+        VerticalLayout {
+            padding: 28px;
+            spacing: 14px;
+            @children
+        }
+    }
+}
+
+export component Main inherits Window {
+    title: "Checalisto";
+    icon: @image-url("../assets/icon.png");
+    preferred-width: 1180px;
+    preferred-height: 720px;
+    min-width: 960px;
+    min-height: 620px;
+    default-font-family: "Source Sans 3";
+    default-font-size: 15px;
+    background: Theme.paper;
+
+    in property <Screen> screen: Screen.kiosk;
+    in property <string> time;
+    in property <string> seconds;
+    in property <string> date;
+    in property <string> clinic;
+    in property <string> error;
+    // A secret shown once, on top of everything until acknowledged.
+    in-out property <string> secret-title;
+    in-out property <string> secret;
+    in-out property <string> secret-help;
+
+    in-out property <string> clinic-name;
+    in-out property <string> user;
+    in-out property <string> password;
+    in-out property <string> password2;
+    in-out property <string> code;
+
+    in property <string> recovery-reason;
+    // Covers everything while an update downloads and installs.
+    in property <string> updating;
+    callback touched();
+    callback setup();
+    callback login();
+    callback forgot();
+    callback recover();
+    callback cancel();
+    callback retry();
+
+    activity := TouchArea {
+        changed mouse-x => { root.touched(); }
+        changed mouse-y => { root.touched(); }
+        FocusScope {
+            // A click on empty space must not steal the keyboard from the field in use.
+            focus-on-click: false;
+            capture-key-pressed(e) => { root.touched(); reject }
+
+            if root.screen == Screen.kiosk: Kiosk {
+                time: root.time;
+                seconds: root.seconds;
+                date: root.date;
+                clinic: root.clinic;
+            }
+            if root.screen == Screen.admin: Admin { }
+
+            if root.screen == Screen.setup: Center {
+                Title { text: "Te damos la bienvenida"; }
+                Note { text: "Primero crea la cuenta de quien va a administrar. Todo se guarda solo en esta computadora."; }
+                Field { label: "Nombre del consultorio"; text <=> root.clinic-name; }
+                Field { label: "Usuario administrador"; hint: "Por ejemplo, tu nombre"; text <=> root.user; }
+                Field { label: "Contraseña (8 caracteres o más)"; secret: true; text <=> root.password; }
+                Field { label: "Repite la contraseña"; secret: true; text <=> root.password2; accepted => { root.setup(); } }
+                Text { text: root.error; color: Theme.red; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+                Btn { text: "Empezar"; clicked => { root.setup(); } }
+            }
+            if root.screen == Screen.login: Center {
+                box-width: 400px;
+                Title { text: "Administración"; }
+                login-user := Field { label: "Usuario"; text <=> root.user; init => { self.take-focus(); } accepted => { login-password.take-focus(); } }
+                login-password := Field { label: "Contraseña"; secret: true; text <=> root.password; accepted => { root.login(); } }
+                Text { text: root.error; color: Theme.red; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+                Btn { text: "Entrar"; clicked => { root.login(); } }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { text: "Volver"; quiet: true; tone: "muted"; clicked => { root.cancel(); } }
+                    Btn { text: "Olvidé mi contraseña"; quiet: true; tone: "muted"; clicked => { root.forgot(); } }
+                }
+            }
+            if root.screen == Screen.forgot: Center {
+                Title { text: "Recuperar el acceso"; }
+                Note { text: "Usa el código de recuperación que anotaste al instalar el checador. Al usarlo recibirás uno nuevo."; }
+                Field { label: "Usuario"; text <=> root.user; }
+                Field { label: "Código de recuperación"; hint: "XXXX-XXXX-XXXX-XXXX"; text <=> root.code; }
+                Field { label: "Contraseña nueva (8 caracteres o más)"; secret: true; text <=> root.password; }
+                Field { label: "Repite la contraseña nueva"; secret: true; text <=> root.password2; accepted => { root.recover(); } }
+                Text { text: root.error; color: Theme.red; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+                Btn { text: "Cambiar contraseña"; clicked => { root.recover(); } }
+                Btn { text: "Volver"; quiet: true; tone: "muted"; clicked => { root.cancel(); } }
+            }
+            if root.screen == Screen.recovery: Center {
+                box-width: 640px;
+                Title { text: "Hay un problema con los datos"; }
+                Note { text: root.recovery-reason + " No se ha borrado nada. Elige un respaldo para continuar; el más reciente está arriba. Lo que se marcó después de ese respaldo tendrás que capturarlo a mano en «Marcas»."; }
+                Table {
+                    height: 200px;
+                    headers: ["Fecha del respaldo", "Tamaño"];
+                    widths: [0px, 100px];
+                    rows: AdminUi.backups;
+                    selectable: true;
+                    selected: AdminUi.backup;
+                    picked(id) => { AdminUi.pick-backup(id); }
+                    empty: "No hay respaldos en esta computadora.";
+                }
+                Btn { text: "Buscar un respaldo en otra carpeta o USB"; quiet: true; clicked => { AdminUi.pick-backup-file(); } }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field { label: "Administrador"; text <=> AdminUi.b-user; }
+                    Field { label: "Contraseña"; secret: true; text <=> AdminUi.b-password; }
+                }
+                Text { text: root.error; color: Theme.red; font-size: 15px; font-weight: 600; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { text: "Restaurar"; enabled: AdminUi.backup >= 0; clicked => { AdminUi.restore(); } }
+                    Btn { text: "Volver a intentar"; quiet: true; tone: "muted"; clicked => { root.retry(); } }
+                }
+            }
+            if root.screen == Screen.fatal: Center {
+                Title { text: "Checalisto no pudo abrir"; }
+                Note { text: root.error; }
+                Btn { text: "Volver a intentar"; clicked => { root.retry(); } }
+            }
+
+            if root.updating != "": Rectangle {
+                background: #000000a0;
+                TouchArea { }
+                Card {
+                    width: 480px;
+                    height: self.preferred-height;
+                    VerticalLayout {
+                        padding: 30px;
+                        spacing: 16px;
+                        Title { text: "Actualizando Checalisto"; }
+                        Note { text: root.updating; font-size: 16px; }
+                        Rectangle {
+                            height: 10px;
+                            border-radius: 5px;
+                            background: #e6eeec;
+                            clip: true;
+                            Rectangle { x: 0; width: parent.width * AdminUi.v-progress; background: Theme.accent; }
+                        }
+                        Note { text: "No apagues la computadora."; }
+                    }
+                }
+            }
+
+            if root.secret != "": Rectangle {
+                background: #000000a0;
+                TouchArea { }
+                Card {
+                    width: 520px;
+                    height: self.preferred-height;
+                    VerticalLayout {
+                        padding: 30px;
+                        spacing: 16px;
+                        Title { text: root.secret-title; wrap: word-wrap; }
+                        Rectangle {
+                            background: #e6eeec;
+                            border-radius: 6px;
+                            height: 84px;
+                            Text { text: root.secret; font-size: 34px; font-weight: 700; color: Theme.ink; }
+                        }
+                        Note { text: root.secret-help; font-size: 15px; }
+                        Btn { text: "Ya lo anoté"; clicked => { root.secret = ""; } }
+                    }
+                }
+            }
+        }
+    }
+}

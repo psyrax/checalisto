@@ -1,0 +1,4 @@
+# Cross-build toolchain: Rust for Windows (MinGW) plus NSIS for the installer.
+FROM docker.io/library/rust:1-trixie
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 nsis && rm -rf /var/lib/apt/lists/*
+RUN rustup toolchain install 1.100.1 --profile minimal -t x86_64-pc-windows-gnu -c clippy
