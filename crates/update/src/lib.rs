@@ -16,7 +16,6 @@ use std::{
     path::PathBuf,
     time::Duration,
 };
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 pub use install::install;
 pub use semver;
@@ -40,6 +39,8 @@ pub enum Error {
     NotAuthentic,
     #[error("No se pudo guardar la descarga: {0}")]
     Io(#[from] std::io::Error),
+    #[error("Se canceló la actualización. No se cambió nada.")]
+    Cancelled,
     #[error("Windows no recibió el permiso para instalar. No se cambió nada.")]
     NotAllowed,
     #[error("El instalador no pudo terminar (código {0}). Sigues con la versión anterior.")]
@@ -160,21 +161,18 @@ impl Client {
     }
 
     pub fn new(url: String, key: VerifyingKey, https_only: bool) -> Self {
-        let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build();
         let agent = ureq::Agent::config_builder()
-            .tls_config(tls)
             .https_only(https_only)
             .user_agent("Checalisto")
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_recv_response(Some(Duration::from_secs(30)))
-            .timeout_global(Some(Duration::from_secs(1200)))
             .build()
             .into();
         Client { agent, url, key }
     }
 
-    fn get(&self, url: &str) -> Result<ureq::Body> {
-        match self.agent.get(url).call() {
+    fn get(&self, url: &str, limit: Duration) -> Result<ureq::Body> {
+        match self.agent.get(url).config().timeout_global(Some(limit)).build().call() {
             Ok(r) => Ok(r.into_body()),
             Err(ureq::Error::StatusCode(c)) => Err(Error::BadAnswer(c.to_string())),
             Err(e) => Err(Error::Offline(e.to_string())),
@@ -182,7 +180,7 @@ impl Client {
     }
 
     fn text(&self, url: &str, limit: u64) -> Result<String> {
-        self.get(url)?.with_config().limit(limit).read_to_string().map_err(|e| Error::Offline(e.to_string()))
+        self.get(url, Duration::from_secs(40))?.with_config().limit(limit).read_to_string().map_err(|e| Error::Offline(e.to_string()))
     }
 
     pub fn check(&self, current: &Version) -> Result<Option<Update>> {
@@ -190,9 +188,10 @@ impl Client {
     }
 
     /// Downloads into a new folder only this Windows user can write to, then verifies.
-    pub fn download(&self, up: &Update, mut progress: impl FnMut(f32)) -> Result<Installer> {
+    /// `progress` returns whether to go on.
+    pub fn download(&self, up: &Update, mut progress: impl FnMut(f32) -> bool) -> Result<Installer> {
         let signature = self.text(&up.signature, 1024)?;
-        let body = self.get(&up.installer)?;
+        let body = self.get(&up.installer, Duration::from_secs(900))?;
         let total = body.content_length();
         if total.is_some_and(|t| t > MAX_SIZE) {
             return Err(Error::NotAuthentic);
@@ -208,7 +207,9 @@ impl Client {
             }
             file.write_all(&buf[..n])?;
             done += n as u64;
-            progress(total.map_or(0.0, |t| done as f32 / t.max(1) as f32));
+            if !progress(total.map_or(0.0, |t| done as f32 / t.max(1) as f32)) {
+                return Err(Error::Cancelled);
+            }
         }
         file.sync_all()?;
         drop(file);

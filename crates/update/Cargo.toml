@@ -13,8 +13,8 @@ serde_json = "1"
 sha2 = "0.11"
 tempfile = "3"
 thiserror = "2"
-# The operating system's own TLS and certificates, so nothing extra has to be kept up to date.
-ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
+# TLS and root certificates travel with the app: the Windows ones stalled for 30 s per request under Wine.
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

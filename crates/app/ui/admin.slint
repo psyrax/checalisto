@@ -103,9 +103,11 @@ export global AdminUi {
     in property <bool> v-bad;
     in property <bool> v-busy;
     in property <float> v-progress;
+    in property <bool> v-cancellable;
     in-out property <bool> v-auto;
     callback check-update();
     callback install-update();
+    callback cancel-update();
     callback set-auto(bool);
 }
 

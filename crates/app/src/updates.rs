@@ -10,12 +10,21 @@ use checalisto_update::{self as update, Client, Update, semver::Version};
 use slint::{ComponentHandle, Global};
 use std::{
     path::PathBuf,
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering::SeqCst},
+        mpsc::{Receiver, Sender, channel},
+    },
     time::{Duration, Instant},
 };
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const DAY: Duration = Duration::from_secs(24 * 3600);
+
+/// Stages of an installation. Once it is INSTALLING it is too late to cancel, and the other way around.
+const DOWNLOADING: u8 = 0;
+const INSTALLING: u8 = 1;
+const CANCELLED: u8 = 2;
 
 enum Msg {
     Checked(update::Result<Option<Update>>),
@@ -26,6 +35,7 @@ enum Msg {
 
 pub struct State {
     inbox: Option<Receiver<Msg>>,
+    stage: Arc<AtomicU8>,
     pub found: Option<Update>,
     last_check: Option<Instant>,
     /// Nobody asked for this check, so its failure is not worth a red message.
@@ -36,7 +46,7 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
-        State { inbox: None, found: None, last_check: None, quiet: false, exe: std::env::current_exe().ok() }
+        State { inbox: None, stage: Default::default(), found: None, last_check: None, quiet: false, exe: std::env::current_exe().ok() }
     }
 }
 
@@ -52,6 +62,8 @@ pub fn connect(ui: &Main, app: &Shared) {
     });
     let a = app.clone();
     g.on_install_update(move || a.borrow_mut().admin_try(|a| a.install_update()));
+    let a = app.clone();
+    g.on_cancel_update(move || a.borrow_mut().cancel_update());
     let a = app.clone();
     g.on_set_auto(move |on| {
         a.borrow_mut().admin_try(|a| {
@@ -116,14 +128,29 @@ impl App {
         self.version_status("", false);
         AdminUi::get(&self.ui()).set_v_progress(0.0);
         self.ui().set_updating(format!("Descargando la versión {}…", up.version).into());
+        AdminUi::get(&self.ui()).set_v_cancellable(true);
+        let stage = Arc::new(AtomicU8::new(DOWNLOADING));
+        self.updates.stage = stage.clone();
         self.worker(move |tx| {
-            let done = Client::github().download(&up, |p| drop(tx.send(Msg::Progress(p)))).and_then(|installer| {
+            let progress = |p| tx.send(Msg::Progress(p)).is_ok() && stage.load(SeqCst) == DOWNLOADING;
+            let done = Client::github().download(&up, progress).and_then(|installer| {
+                stage.compare_exchange(DOWNLOADING, INSTALLING, SeqCst, SeqCst).map_err(|_| update::Error::Cancelled)?;
                 let _ = tx.send(Msg::Installing);
                 update::install(installer)
             });
             let _ = tx.send(Msg::Finished(done));
         });
         Ok("".into())
+    }
+
+    /// Lets go at once, even if the network is stuck; the thread notices on its own and changes nothing.
+    fn cancel_update(&mut self) {
+        if self.updates.stage.compare_exchange(DOWNLOADING, CANCELLED, SeqCst, SeqCst).is_ok() {
+            self.updates.inbox = None;
+            AdminUi::get(&self.ui()).set_v_busy(false);
+            self.ui().set_updating("".into());
+            self.version_status(&update::Error::Cancelled.to_string(), false);
+        }
     }
 
     fn version_status(&self, text: &str, bad: bool) {
@@ -146,6 +173,7 @@ impl App {
                 Msg::Progress(p) => g.set_v_progress(p),
                 Msg::Installing => {
                     g.set_v_progress(1.0);
+                    g.set_v_cancellable(false);
                     ui.set_updating("Instalando. Si Windows pide permiso, acepta.".into());
                 }
                 Msg::Checked(r) => {

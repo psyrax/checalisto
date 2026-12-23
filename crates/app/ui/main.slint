@@ -166,7 +166,8 @@ export component Main inherits Window {
                             clip: true;
                             Rectangle { x: 0; width: parent.width * AdminUi.v-progress; background: Theme.accent; }
                         }
-                        Note { text: "No apagues la computadora."; }
+                        if AdminUi.v-cancellable: Btn { text: "Cancelar"; quiet: true; tone: "muted"; clicked => { AdminUi.cancel-update(); } }
+                        if !AdminUi.v-cancellable: Note { text: "No apagues la computadora."; }
                     }
                 }
             }

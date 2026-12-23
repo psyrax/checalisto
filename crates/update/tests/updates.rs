@@ -59,7 +59,10 @@ fn scenario(k: &SigningKey, offered: &str, signed_as: &str, sent: &[u8], signed:
     let c = Client::new(format!("{base}/r"), k.verifying_key(), false);
     let up = c.check(&v("0.2.0-beta.1"))?.expect("an update is offered");
     let mut last = 0.0;
-    let got = c.download(&up, |p| last = p)?;
+    let got = c.download(&up, |p| {
+        last = p;
+        true
+    })?;
     assert_eq!(last, 1.0);
     Ok(std::fs::read(&got.path).unwrap())
 }
@@ -89,7 +92,17 @@ fn tampered_foreign_or_relabelled_files_are_refused() {
         false,
     );
     let c = Client::new(format!("{base}/r"), k.verifying_key(), false);
-    refused(c.download(&c.check(&v("0.2.0")).unwrap().unwrap(), |_| ()).map(|_| vec![])); // someone else's key
+    refused(c.download(&c.check(&v("0.2.0")).unwrap().unwrap(), |_| true).map(|_| vec![])); // someone else's key
+}
+
+#[test]
+fn cancelling_stops_the_download() {
+    let (k, file) = (key(), vec![7; 300_000]);
+    let sig = sign(&k, &v("0.3.0"), &file[..]).unwrap().into_bytes();
+    let base = serve(|b| HashMap::from([("/r", format!("[{}]", release(b, "0.3.0", false)).into_bytes()), ("/exe", file), ("/sig", sig)]), false);
+    let c = Client::new(format!("{base}/r"), k.verifying_key(), false);
+    let r = c.download(&c.check(&v("0.2.0")).unwrap().unwrap(), |_| false).map(|_| ());
+    assert!(matches!(r, Err(Error::Cancelled)), "{r:?}");
 }
 
 #[test]
